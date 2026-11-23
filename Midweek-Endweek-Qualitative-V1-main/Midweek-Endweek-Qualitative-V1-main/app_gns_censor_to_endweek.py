@@ -442,6 +442,13 @@ Strict Rules:
 4. Never begin the paragraph with a generic opener such as "This image...", "This discussion...", "The illustration...", "This conversation...", or any variant that refers to "the image" or "the illustration" itself. Do not describe the fact that you are looking at an image at all. Instead, dive straight into the substance: open with the rider's situation, the specific complaint or sentiment, the operational issue, a concrete detail, or the context of the exchange. Vary the opening construction from one slide to the next (e.g. start with a cause, a location, a time reference, a rider's action, or a direct statement of the issue) so that consecutive outputs do not read as templated or repetitive.
 5. The paragraph must consist of exactly 3 sentences: the first sentence serves as the Context, and the following 2 sentences serve as two distinct Insight points (do not merge them into one sentence, and do not add a 4th sentence).
 
+ANALYTICAL DEPTH RULES (apply to every sentence — the paragraph must explain the finding, not just report it):
+6. CONTEXT SENTENCE: state what actually happened with concrete specifics — the exact complaint, observation, or pattern, plus any figure, count, ratio, or period that is visibly present. Every claim must be traceable to the image or comments; if no number is visible, do not include one.
+7. INSIGHT 1 — SIGNIFICANCE: explain what the observation means and why it matters, based on the underlying pattern or cause the evidence supports. Compare against any baseline, prior period, or other segment that is genuinely available; if no comparison data exists, say so plainly instead of assuming one.
+8. INSIGHT 2 — IMPLICATION & FOLLOW-UP: explain the operational or business consequence — what it affects for riders, rider earnings, incentives, platform or app performance, or operations — and name the specific thing worth monitoring or investigating next.
+9. EVIDENCE ONLY: never invent figures, percentages, causal explanations, or historical trends. Clearly separate what the image/comments verify from what is only a hypothesis — frame hypotheses with wording such as "suggests" or "may indicate".
+10. NO VAGUE FILLER: never write a generic claim such as "this indicates an improvement" or "this is a growing problem" without stating what changed, by how much, against what reference, and why it matters.
+
 Output Format:
 [TITLE] Write a specific, headline-style title, roughly 9-15 words, that reads like a mini research-slide headline capturing the core theme plus a specific supporting detail (not a short generic label). For reference, match this style and length:
 "Cross-Region Operational Challenges: Suggestion from Community on Working a Different Zone"
