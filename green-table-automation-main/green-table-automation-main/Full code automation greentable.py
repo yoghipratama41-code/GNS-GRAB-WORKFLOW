@@ -186,7 +186,7 @@ def parse_mingguan_section(part1_items):
     for row in rows:
         line_text = " ".join(t for _, t in row["items"])
         m = TEMPOH_RE.search(line_text)
-        if m and "jul" in line_text.lower() or (m and "jun" in line_text.lower()):
+        if m and re.search(r"\d\s*(jan|feb|ma[cry]|apr|mei|jun|jul|ogo|aug|sep|okt|oct|nov|dis|dec)", line_text, re.IGNORECASE):
             label = f"Tempoh {m.group(1)}"
             current_period = label
             periods[current_period] = {"date_range": m.group(2).strip(), "tiers": []}
@@ -322,20 +322,33 @@ def run_gemini_mingguan_fallback(image_path, api_key, log=st.write):
     raise Exception(f"Weekly fallback failed on all models. Last error: {last_err}")
 
 MONTH_MAP = {
-    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6,
+    "jan": 1, "feb": 2, "mar": 3, "mac": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6,
     "jul": 7, "ogo": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10,
     "nov": 11, "dis": 12, "dec": 12,
 }
 
+def fix_year(d):
+    """Pick the year (last/this/next) that puts day+month closest to today."""
+    today = datetime.now().date()
+    candidates = []
+    for y in (today.year - 1, today.year, today.year + 1):
+        try:
+            candidates.append(d.replace(year=y))
+        except ValueError:  # 29 Feb
+            pass
+    return min(candidates, key=lambda c: abs((datetime(c.year, c.month, c.day).date() - today).days))
+
 def parse_date_range(date_range_str):
-    m = re.search(r"(\d{1,2})\s*([A-Za-z]{3,})?\s*-\s*(\d{1,2})\s*([A-Za-z]{3,})\s*(\d{4})", date_range_str.strip())
+    m = re.search(r"(\d{1,2})\s*([A-Za-z]{3,})?\s*-\s*(\d{1,2})\s*([A-Za-z]{3,})\s*", re.sub(r"\b20\d{2}\b", "", date_range_str).strip())
     if not m:
         raise ValueError(f"Could not parse date: {date_range_str}")
-    start_day, start_month_str, end_day, end_month_str, year = m.groups()
+    start_day, start_month_str, end_day, end_month_str = m.groups()
     end_month = MONTH_MAP[end_month_str.strip().lower()[:3]]
     start_month = MONTH_MAP[start_month_str.strip().lower()[:3]] if start_month_str else end_month
-    start_date = datetime(int(year), start_month, int(start_day)).date()
-    end_date = datetime(int(year), end_month, int(end_day)).date()
+    end_date = fix_year(datetime(2000, end_month, int(end_day)).date())
+    start_date = datetime(end_date.year, start_month, int(start_day)).date()
+    if start_date > end_date:  # range crosses New Year, e.g. 28 Dec - 3 Jan
+        start_date = start_date.replace(year=end_date.year - 1)
     dates, d = [], start_date
     while d <= end_date:
         dates.append(d)
@@ -499,7 +512,9 @@ def process_raw_data_puncak(raw_data):
     df["Bonus"] = df["Bonus"].apply(to_percentage)
     df["Hour"] = df["Hour"].astype(str).str.replace(r"^0\s*AM$", "12 AM", regex=True, flags=re.IGNORECASE)
     df["Hour"] = pd.to_datetime(df["Hour"], format="%I %p").dt.hour
-    df["Date_Obj"] = pd.to_datetime(df["Date"])
+    df["Date_Obj"] = pd.to_datetime(df["Date"]).apply(fix_year)
+    df["Date"] = df["Date_Obj"].dt.strftime("%Y-%m-%d")
+    df["Day"] = df["Date_Obj"].dt.day_name()
     min_date = df["Date_Obj"].min()
     df = df[df["Date_Obj"] < min_date + pd.Timedelta(days=7)]
     df = df.sort_values(by=["Date_Obj", "Hour"]).drop(columns=["Date_Obj"])
@@ -1150,6 +1165,11 @@ with tab_gems:
                     if len(gems_found) != 3 or len(rewards_found) != 3:
                         st.warning("Normal OCR reading failed. Trying AI fallback directly...")
                         gems_found, rewards_found, _ = extract_via_gemini_gems(temp_path, gemini_api_key)
+
+                current_dt_obj = fix_year(current_dt_obj)
+                extracted_day = current_dt_obj.strftime("%A")
+                formatted_date = current_dt_obj.strftime("%d/%m/%Y")
+                st.write(f"Date used: **{formatted_date} ({extracted_day})**")
 
                 if len(gems_found) == 3 and len(rewards_found) == 3:
                     pairs = list(zip(gems_found, rewards_found))
